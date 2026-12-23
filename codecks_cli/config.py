@@ -70,10 +70,12 @@ def save_env_value(key, value):
             lines = f.readlines()
     for i, line in enumerate(lines):
         if line.strip().startswith(f"{key}="):
+            # No break: load_env() keeps the last duplicate, so update them all.
             lines[i] = f"{key}={value}\n"
             found = True
-            break
     if not found:
+        if lines and not lines[-1].endswith("\n"):
+            lines[-1] += "\n"
         lines.append(f"{key}={value}\n")
     # Write to temp file then rename for crash-safety.
     env_dir = os.path.dirname(ENV_PATH) or "."
@@ -101,6 +103,16 @@ def save_env_value(key, value):
         os.chmod(ENV_PATH, 0o600)
     except (OSError, NotImplementedError):
         pass
+
+
+def add_name_mapping(existing: str, item_id: str, name: str) -> str:
+    """Append ``item_id=name`` to a comma-separated .env mapping value.
+
+    A comma separates entries, so commas in *name* become spaces: otherwise one
+    name would be read back as several entries.
+    """
+    entry = f"{item_id}={' '.join(name.replace(',', ' ').split())}"
+    return f"{existing},{entry}" if existing else entry
 
 
 def _env_bool(key: str, default: bool = False) -> bool:

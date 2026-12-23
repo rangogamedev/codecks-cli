@@ -601,3 +601,14 @@ def test_mcp_create_and_order_invalidate_cache_and_sanitize_nested_lists():
     assert response["payload"]["items"] == [
         {"content": "Concept", "name": "Artist", "label": "Produce"}
     ]
+
+
+def test_order_refuses_zone_label_that_was_rewritten():
+    from codecks_cli.mcp_server._security import _tag_user_text
+    from codecks_cli.mcp_server._tools_journeys import order_journey_steps
+
+    with patch("codecks_cli.mcp_server._tools_journeys._call") as call:
+        result = order_journey_steps(DECK, [CARD], label=_tag_user_text("Art [USER_DATA] zone"))
+    assert result["ok"] is False
+    assert result["error_code"] == "INVALID_INPUT"
+    call.assert_not_called()

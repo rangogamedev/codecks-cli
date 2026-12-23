@@ -11,7 +11,7 @@ _INJECTION_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     ),
     (
         re.compile(
-            r"<\s*/?\s*(system|instruction|admin|prompt|tool_call|function_call)",
+            r"<\s*(?:/\s*)?(system|instruction|admin|prompt|tool_call|function_call)",
             re.IGNORECASE,
         ),
         "XML-like directive tag",
@@ -58,7 +58,14 @@ def _check_injection(text: str) -> list[str]:
     return [desc for pattern, desc in _INJECTION_PATTERNS if pattern.search(text)]
 
 
-_BOUNDARY_RE = re.compile(r"\[\s*(/?)\s*USER_DATA\s*\]", re.IGNORECASE)
+# The slash and the spaces after it are one optional group: two adjacent ``\s*``
+# would take quadratic time on a long run of spaces.
+_BOUNDARY_RE = re.compile(r"\[\s*(?:(/)\s*)?USER_DATA\s*\]", re.IGNORECASE)
+
+
+def _neutralise_boundaries(text: str) -> str:
+    """Rewrite [USER_DATA] markers inside *text* with parentheses."""
+    return _BOUNDARY_RE.sub(lambda m: f"({m.group(1) or ''}USER_DATA)", text)
 
 
 def _tag_user_text(text: str | None) -> str | None:
@@ -69,7 +76,7 @@ def _tag_user_text(text: str | None) -> str | None:
     """
     if text is None:
         return None
-    return f"[USER_DATA]{_BOUNDARY_RE.sub(r'(\1USER_DATA)', text)}[/USER_DATA]"
+    return f"[USER_DATA]{_neutralise_boundaries(text)}[/USER_DATA]"
 
 
 _USER_TEXT_FIELDS = {"title", "content", "deck_name", "owner_name", "milestone_name"}

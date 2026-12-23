@@ -15,7 +15,7 @@ from codecks_cli.mcp_server._core import (
 from codecks_cli.mcp_server._security import _validate_input
 
 
-def _run_admin(func, *args, **kwargs):
+def _run_admin(func, *args, **kwargs) -> dict:
     """Call a sync admin function (dispatch API) and return its result."""
     try:
         result = func(*args, **kwargs)

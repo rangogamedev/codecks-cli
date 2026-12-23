@@ -242,8 +242,7 @@ def create_milestone(
         # Auto-register in .env and in-memory config
         if milestone_id:
             existing = config.env.get("CODECKS_MILESTONES", "")
-            new_entry = f"{milestone_id}={name}"
-            updated = f"{existing},{new_entry}" if existing else new_entry
+            updated = config.add_name_mapping(existing, milestone_id, name)
             config.save_env_value("CODECKS_MILESTONES", updated)
             config.env["CODECKS_MILESTONES"] = updated
 
@@ -284,8 +283,7 @@ def create_project(name: str) -> dict[str, Any]:
         # Auto-register in .env and in-memory config
         if project_id:
             existing = config.env.get("CODECKS_PROJECTS", "")
-            new_entry = f"{project_id}={name}"
-            updated = f"{existing},{new_entry}" if existing else new_entry
+            updated = config.add_name_mapping(existing, project_id, name)
             config.save_env_value("CODECKS_PROJECTS", updated)
             config.env["CODECKS_PROJECTS"] = updated
 
