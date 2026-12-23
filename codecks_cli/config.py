@@ -57,7 +57,12 @@ def load_env():
 
 
 def save_env_value(key, value):
-    """Update or add a key in the .env file (atomic write-then-rename)."""
+    """Update or add a key in the .env file (atomic write-then-rename).
+
+    Line breaks in *value* become spaces: the file holds one ``KEY=value`` per
+    line, so a multi-line value would otherwise be read back as extra settings.
+    """
+    value = " ".join(str(value).splitlines())
     lines = []
     found = False
     if os.path.exists(ENV_PATH):

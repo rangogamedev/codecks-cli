@@ -4,7 +4,7 @@
 
 # Base image digest-pinned for supply-chain integrity.
 # Dependabot updates the tag + digest together when a new Python slim image ships.
-FROM python:3.14-slim@sha256:a2b82f3c48559aa0a8446d9af49826b6e2b2016f4cd2afabfe6013ec53729170 AS builder
+FROM python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS builder
 
 WORKDIR /build
 
@@ -20,13 +20,13 @@ ENV PATH="/opt/venv/bin:$PATH"
 # tool itself isn't a floating install (bump this pin manually as needed).
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/pip \
-    /usr/local/bin/python -m pip install "uv==0.12.9" && \
+    /usr/local/bin/python -m pip install "uv==0.13.17" && \
     /usr/local/bin/uv export --frozen --no-emit-project --extra dev --extra mcp \
         -o /tmp/requirements.txt && \
     pip install -r /tmp/requirements.txt
 
 # --- Runtime stage ---
-FROM python:3.14-slim@sha256:a2b82f3c48559aa0a8446d9af49826b6e2b2016f4cd2afabfe6013ec53729170 AS runtime
+FROM python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS runtime
 
 # Non-root user for safety
 RUN groupadd -r codecks && useradd -r -g codecks -m codecks

@@ -58,11 +58,18 @@ def _check_injection(text: str) -> list[str]:
     return [desc for pattern, desc in _INJECTION_PATTERNS if pattern.search(text)]
 
 
+_BOUNDARY_RE = re.compile(r"\[\s*(/?)\s*USER_DATA\s*\]", re.IGNORECASE)
+
+
 def _tag_user_text(text: str | None) -> str | None:
-    """Wrap user-authored text in [USER_DATA] boundary markers."""
+    """Wrap user-authored text in [USER_DATA] boundary markers.
+
+    Markers already present in the text are rewritten with parentheses, so the
+    only real boundaries in the output are the two added here.
+    """
     if text is None:
         return None
-    return f"[USER_DATA]{text}[/USER_DATA]"
+    return f"[USER_DATA]{_BOUNDARY_RE.sub(r'(\1USER_DATA)', text)}[/USER_DATA]"
 
 
 _USER_TEXT_FIELDS = {"title", "content", "deck_name", "owner_name", "milestone_name"}

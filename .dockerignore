@@ -3,6 +3,17 @@
 .env.*
 !.env.example
 .gdd_tokens.json
+.mcp.json
+# Atomic-write temp files (may hold .env contents or OAuth tokens on a crash)
+.env_tmp_*
+.gdd_tmp_*
+tmp*.tmp
+# Cached card data and agent session state
+.pm_cache.json
+.pm_store.db*
+.pm_claims.json
+.pm_last_result.json
+.pm_undo.json
 
 # Git
 .git

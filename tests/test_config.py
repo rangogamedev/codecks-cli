@@ -145,6 +145,16 @@ class TestSaveEnvValue:
         config.save_env_value("KEY", "val")
         assert env_file.read_text() == "KEY=val\n"
 
+    @pytest.mark.parametrize("newline", ["\n", "\r", "\r\n"])
+    def test_multi_line_value_stays_one_setting(self, tmp_path, monkeypatch, newline):
+        env_file = tmp_path / ".env"
+        env_file.write_text("CODECKS_TOKEN=original\n")
+        monkeypatch.setattr(config, "ENV_PATH", str(env_file))
+        config.save_env_value("CODECKS_MILESTONES", f"m1=Alpha{newline}CODECKS_TOKEN=other")
+        loaded = config.load_env()
+        assert loaded["CODECKS_TOKEN"] == "original"
+        assert loaded["CODECKS_MILESTONES"] == "m1=Alpha CODECKS_TOKEN=other"
+
 
 class TestEnvParsers:
     """_env_int and _env_float should gracefully handle bad .env values."""

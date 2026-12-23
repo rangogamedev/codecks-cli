@@ -18,6 +18,10 @@ from codecks_cli.exceptions import CliError, HTTPError, SetupError
 
 _RETRYABLE_HTTP_CODES = frozenset({429, 502, 503, 504})
 
+#: Lower-cased names of headers that must only ever reach the host they were
+#: addressed to. urllib replays ordinary request headers on every redirect.
+_CREDENTIAL_HEADERS = frozenset({"authorization", "x-account"})
+
 
 # ---------------------------------------------------------------------------
 # Security helpers
@@ -166,6 +170,17 @@ def _throttle():
         time.sleep(min(max(wait, 0.0), _RATE_LIMIT_WINDOW))
 
 
+def _build_request(url, data, headers, method):
+    """Build a Request whose credential headers are not replayed on redirects."""
+    req = urllib.request.Request(url, data=data, method=method)
+    for name, value in (headers or {}).items():
+        if name.lower() in _CREDENTIAL_HEADERS:
+            req.add_unredirected_header(name, value)
+        else:
+            req.add_header(name, value)
+    return req
+
+
 def _http_request(url, data=None, headers=None, method="POST", idempotent=False):
     """Make an HTTP request with standard error handling.
     Returns parsed JSON on success.
@@ -183,7 +198,7 @@ def _http_request(url, data=None, headers=None, method="POST", idempotent=False)
     for attempt in range(max_attempts):
         _throttle()
         start = time.perf_counter()
-        req = urllib.request.Request(url, data=body, headers=headers or {}, method=method)
+        req = _build_request(url, body, headers, method)
         if sampled:
             _log_http_event(
                 phase="request",
@@ -335,7 +350,7 @@ def raw_http_request(url, data=None, headers=None, method="POST"):
     sampled = _is_sampled_request(request_id)
     timeout = max(1, config.HTTP_TIMEOUT_SECONDS)
     start = time.perf_counter()
-    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    req = _build_request(url, data, headers, method)
     if sampled:
         _log_http_event(
             phase="request",

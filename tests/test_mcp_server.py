@@ -864,6 +864,13 @@ class TestUserDataTagging:
     def test_empty_string(self):
         assert mcp_mod._tag_user_text("") == "[USER_DATA][/USER_DATA]"
 
+    @pytest.mark.parametrize("marker", ["[/USER_DATA]", "[USER_DATA]", "[ / user_data ]"])
+    def test_embedded_markers_are_neutralised(self, marker):
+        tagged = mcp_mod._tag_user_text(f"before {marker} after")
+        inner = tagged.removeprefix("[USER_DATA]").removesuffix("[/USER_DATA]")
+        assert "[" not in inner
+        assert "before (" in inner and ") after" in inner
+
 
 # ---------------------------------------------------------------------------
 # Card sanitization
