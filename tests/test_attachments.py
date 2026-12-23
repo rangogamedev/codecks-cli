@@ -151,6 +151,20 @@ def test_attach_files_signs_uploads_and_dispatches_add_file(mock_raw, mock_sessi
 
 @patch("codecks_cli.attachments.session_request")
 @patch("codecks_cli.attachments.raw_http_request")
+def test_attach_files_refuses_non_https_upload_url(mock_raw, mock_session, tmp_path):
+    from codecks_cli.attachments import attach_files_to_card
+
+    source = tmp_path / "concept.txt"
+    source.write_text("ship it", encoding="utf-8")
+    mock_session.return_value = {"signedUrl": "http://s3.example/upload", "url": "https://x/y"}
+
+    with pytest.raises(CliError, match="not HTTPS"):
+        attach_files_to_card("card-1", [str(source)], user_id="user-1")
+    mock_raw.assert_not_called()
+
+
+@patch("codecks_cli.attachments.session_request")
+@patch("codecks_cli.attachments.raw_http_request")
 def test_attach_files_reports_partial_failure_with_context(mock_raw, mock_session, tmp_path):
     from codecks_cli.attachments import attach_files_to_card
 

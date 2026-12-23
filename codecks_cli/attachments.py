@@ -334,6 +334,11 @@ def _upload_to_url(
     )
     if not isinstance(signed_url, str) or not signed_url:
         raise CliError(f"[ERROR] Upload URL missing for attachment '{attachment.file_name}'.")
+    if not signed_url.lower().startswith("https://"):
+        raise CliError(
+            f"[ERROR] Upload URL for attachment '{attachment.file_name}' is not HTTPS. "
+            "Refusing to upload."
+        )
     fields = upload_info.get("fields") or {}
     if not isinstance(fields, dict):
         raise CliError(

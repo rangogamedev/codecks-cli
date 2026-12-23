@@ -1,7 +1,10 @@
 """Tests for api.py — security helpers, HTTP error handling, token validation."""
 
+import http.server
 import io
+import threading
 import urllib.error
+from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -291,6 +294,56 @@ class TestRawHttpRequest:
         req = mock_urlopen.call_args.args[0]
         assert req.data == b"raw-body"
         assert req.get_method() == "POST"
+
+
+class _Recorder(http.server.BaseHTTPRequestHandler):
+    """Record request headers; redirect when the server has a ``target``."""
+
+    def _handle(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        self.server.seen.append({k.lower(): v for k, v in self.headers.items()})
+        if self.server.target:
+            self.send_response(302)
+            self.send_header("Location", self.server.target)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b"{}")
+
+    do_GET = _handle
+    do_POST = _handle
+
+    def log_message(self, format, *args):
+        pass
+
+
+@contextmanager
+def _local_server(target=None):
+    server = http.server.HTTPServer(("127.0.0.1", 0), _Recorder)
+    server.seen = []
+    server.target = target
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server, f"http://127.0.0.1:{server.server_port}/"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+class TestCredentialHeaders:
+    def test_sent_to_api_but_not_replayed_on_redirect(self, monkeypatch):
+        monkeypatch.setenv("no_proxy", "127.0.0.1")
+        with _local_server() as (other, other_url), _local_server(other_url) as (origin, url):
+            monkeypatch.setattr("codecks_cli.api.config.BASE_URL", url.rstrip("/"))
+            session_request("/", {"query": {}})
+        assert origin.seen[0]["authorization"] == "Bearer fake-token"
+        assert origin.seen[0]["x-account"] == "fake-account"
+        assert "authorization" not in other.seen[0]
+        assert "x-account" not in other.seen[0]
 
 
 class TestHttpRetries:

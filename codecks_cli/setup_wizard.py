@@ -95,7 +95,7 @@ def _setup_discover_milestones():
     existing_names = load_milestone_names()
 
     print(f"  Found {len(milestone_cards)} milestone(s):\n")
-    milestone_pairs = []
+    milestones = ""
     for mid, card_titles in milestone_cards.items():
         existing_name = existing_names.get(mid)
         # Show sample cards to help user identify the milestone
@@ -112,11 +112,11 @@ def _setup_discover_milestones():
             if not name:
                 name = mid[:8]
                 print(f"      Using: {name}")
-        milestone_pairs.append(f"{mid}={name}")
+        milestones = config.add_name_mapping(milestones, mid, name)
         print()
 
-    config.save_env_value("CODECKS_MILESTONES", ",".join(milestone_pairs))
-    print(f"  Saved {len(milestone_pairs)} milestone(s) to .env\n")
+    config.save_env_value("CODECKS_MILESTONES", milestones)
+    print(f"  Saved {len(milestone_cards)} milestone(s) to .env\n")
 
 
 def _setup_discover_user():

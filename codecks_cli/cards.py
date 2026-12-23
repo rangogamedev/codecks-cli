@@ -1076,9 +1076,10 @@ def resolve_milestone_id(milestone_name):
                 ms_id = ms.get("id", _key)
                 # Auto-register so future lookups are fast
                 existing = config.env.get("CODECKS_MILESTONES", "")
-                new_entry = f"{ms_id}={ms.get('name', milestone_name)}"
                 if ms_id not in existing:
-                    updated = f"{existing},{new_entry}" if existing else new_entry
+                    updated = config.add_name_mapping(
+                        existing, ms_id, ms.get("name", milestone_name)
+                    )
                     config.save_env_value("CODECKS_MILESTONES", updated)
                     config.env["CODECKS_MILESTONES"] = updated
                 return ms_id

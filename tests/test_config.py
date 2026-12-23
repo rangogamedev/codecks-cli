@@ -145,6 +145,37 @@ class TestSaveEnvValue:
         config.save_env_value("KEY", "val")
         assert env_file.read_text() == "KEY=val\n"
 
+    @pytest.mark.parametrize("newline", ["\n", "\r", "\r\n"])
+    def test_multi_line_value_stays_one_setting(self, tmp_path, monkeypatch, newline):
+        env_file = tmp_path / ".env"
+        env_file.write_text("CODECKS_TOKEN=original\n")
+        monkeypatch.setattr(config, "ENV_PATH", str(env_file))
+        config.save_env_value("CODECKS_MILESTONES", f"m1=Alpha{newline}CODECKS_TOKEN=other")
+        loaded = config.load_env()
+        assert loaded["CODECKS_TOKEN"] == "original"
+        assert loaded["CODECKS_MILESTONES"] == "m1=Alpha CODECKS_TOKEN=other"
+
+    def test_appends_after_missing_final_newline(self, tmp_path, monkeypatch):
+        env_file = tmp_path / ".env"
+        env_file.write_text("CODECKS_TOKEN=tok")
+        monkeypatch.setattr(config, "ENV_PATH", str(env_file))
+        config.save_env_value("CODECKS_DEFAULT_DECK", "d1")
+        assert env_file.read_text() == "CODECKS_TOKEN=tok\nCODECKS_DEFAULT_DECK=d1\n"
+
+    def test_updates_duplicate_keys_so_the_new_value_loads(self, tmp_path, monkeypatch):
+        env_file = tmp_path / ".env"
+        env_file.write_text("CODECKS_TOKEN=a\nX=1\nCODECKS_TOKEN=b\n")
+        monkeypatch.setattr(config, "ENV_PATH", str(env_file))
+        config.save_env_value("CODECKS_TOKEN", "new")
+        assert config.load_env()["CODECKS_TOKEN"] == "new"
+
+    def test_name_with_comma_stays_one_mapping(self, monkeypatch):
+        from codecks_cli.cards import load_milestone_names
+
+        value = config.add_name_mapping("m1=Release", "m2", "Beta,m1=Sprint 9")
+        monkeypatch.setattr(config, "env", {"CODECKS_MILESTONES": value})
+        assert load_milestone_names() == {"m1": "Release", "m2": "Beta m1=Sprint 9"}
+
 
 class TestEnvParsers:
     """_env_int and _env_float should gracefully handle bad .env values."""

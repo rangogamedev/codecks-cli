@@ -11,9 +11,19 @@ from codecks_cli.mcp_server._security import (
 
 
 def _untag(text):
-    """Accept a label copied verbatim from get_journey output."""
+    """Accept a label copied verbatim from get_journey output.
+
+    A zone name that itself holds a boundary marker is shown rewritten, so its
+    real name cannot be recovered here: refuse it rather than send a wrong one.
+    """
     if isinstance(text, str) and text.startswith("[USER_DATA]") and text.endswith("[/USER_DATA]"):
-        return text[len("[USER_DATA]") : -len("[/USER_DATA]")]
+        text = text[len("[USER_DATA]") : -len("[/USER_DATA]")]
+        if "(USER_DATA)" in text or "(/USER_DATA)" in text:
+            raise CliError(
+                "[ERROR] This Journey zone name contains a [USER_DATA] marker and cannot be "
+                "used here. Rename the zone in Codecks first.",
+                error_code="INVALID_INPUT",
+            )
     return text
 
 
@@ -115,13 +125,17 @@ def order_journey_steps(
     label selects a Journey zone (None for the unnamed zone). Steps and target
     must belong to this deck. Does not create dependencies. Experimental API.
     """
+    try:
+        label = _untag(label)
+    except CliError as e:
+        return _finalize_tool_result(_contract_error(str(e), "error", exc=e))
     return _finish_write(
         _call(
             "order_journey_steps",
             deck_id=deck_id,
             item_ids=item_ids,
             target_id=target_id,
-            label=_untag(label),
+            label=label,
         )
     )
 

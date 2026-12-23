@@ -10,6 +10,7 @@ mcp_mod = pytest.importorskip("codecks_cli.mcp_server", reason="mcp package not 
 
 import importlib  # noqa: E402
 import json  # noqa: E402
+import time  # noqa: E402
 from unittest.mock import MagicMock, patch  # noqa: E402
 
 from codecks_cli.exceptions import CliError, SetupError  # noqa: E402
@@ -863,6 +864,21 @@ class TestUserDataTagging:
 
     def test_empty_string(self):
         assert mcp_mod._tag_user_text("") == "[USER_DATA][/USER_DATA]"
+
+    @pytest.mark.parametrize("marker", ["[/USER_DATA]", "[USER_DATA]", "[ / user_data ]"])
+    def test_embedded_markers_are_neutralised(self, marker):
+        tagged = mcp_mod._tag_user_text(f"before {marker} after")
+        inner = tagged.removeprefix("[USER_DATA]").removesuffix("[/USER_DATA]")
+        assert "[" not in inner
+        assert "before (" in inner and ") after" in inner
+
+    @pytest.mark.parametrize("opener", ["[", "<"])
+    def test_long_run_of_spaces_is_fast(self, opener):
+        text = opener + " " * 40_000
+        start = time.perf_counter()
+        mcp_mod._tag_user_text(text)
+        mcp_mod._check_injection(text)
+        assert time.perf_counter() - start < 1
 
 
 # ---------------------------------------------------------------------------

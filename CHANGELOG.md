@@ -7,7 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `filelock` (used only by the `dev` extra's `pip-audit`) bumped 4.2.4 → 4.7.0 for the advisories fixed in 4.2.12 and 4.3.0.
+- `mcp` minimum raised to 2.2.0 in the `mcp` and `dev` extras, so upgrading an existing install can no longer keep 2.1.1, which has five published advisories. The lock file was already on 2.3.0.
+- Build tooling: `setuptools` minimum raised to 84.1.0 and the Docker builder's `uv` bumped 0.12.9 → 0.13.17, both for published advisories.
+- The API token and account name are sent only to the Codecks API itself, not to an address it redirects to.
+- Attachments upload only to HTTPS addresses.
+- Values saved to `.env` are always written as a single line, and commas in project and milestone names become spaces there, so one name can no longer be read back as several entries.
+- `[USER_DATA]` boundary markers that appear inside user-written text are rewritten as `(USER_DATA)` in MCP output, and the marker and tag checks stay fast on long runs of spaces.
+- `.dockerignore` covers cached card data, agent session files and atomic-write temp files, and `.env.example` suggests a loopback address for the MCP HTTP server.
+
+### Changed
+
+- Dependency lock refreshed. Docker base image moved to `python:3.15-slim`; GitHub Actions `setup-uv` v10.4.2 and `setup-python` v7.1.0.
+
 ### Fixed
+
+- Saving a setting to an `.env` file with no final newline no longer merges it into the last line, and a key that appears twice is updated everywhere, so the saved value is the one that loads.
 
 - Multi-value status filters (`cards --status not_started,started`, `list_cards(status="a,b")`) failed with `invalid_query_shape`. The query built a bare `{"in": [...]}` where the API requires `{"op": "in", "value": [...]}`, the shape `card_refs.py` already used. The unit test only checked that `"in"` appeared somewhere in the serialized query, so it passed against the broken shape; it now asserts the whole filter dict. Verified against a live account.
 
